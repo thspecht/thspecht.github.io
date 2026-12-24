@@ -233,7 +233,8 @@ const world = mk(MW * T, MH * T);
     if (c === 'A') { R(w,O,X,Y-4,32,19); R(w,'#fff',X+1,Y-3,30,17); R(w,'#8fd0e4',X+4,Y,24,8); R(w,'#fff',X+6,Y,5,3); R(w,'#fff',X+14,Y+1,7,3); R(w,'#ffcd1c',X+22,Y,5,4); R(w,'#8a9ba2',X+2,Y-6,2,5); }
     if (c === 'L') { R(w,O,X+1,Y-14,14,12); R(w,'#cfeaf2',X+2,Y-13,12,10); R(w,'#fff',X+4,Y-12,2,6); R(w,O,X,Y,16,14); R(w,'#fff',X+1,Y+1,14,6); R(w,'#a9cfd8',X+4,Y+2,8,3); R(w,'#6ca7a0',X+1,Y+8,14,5); }
     if (c === 'i') { R(w,O,X+2,Y-7,12,9); R(w,'#fff',X+3,Y-6,10,7); R(w,O,X+2,Y+1,12,13); R(w,'#fff',X+3,Y+2,10,11); R(w,'#a9cfd8',X+5,Y+4,6,5); }
-    if (c === 'c' || c === 'o') { R(w,O,X,Y-14,16,30); R(w,'#fff',X+1,Y-13,14,28); R(w,'#cfe0e6',X+1,Y+1,14,1); R(w,'#cfe0e6',X+3,Y-11,10,10); R(w,'#f4fafb',X+4,Y-10,8,8); R(w,'#cfe0e6',X+3,Y+4,10,9); R(w,'#f4fafb',X+4,Y+5,8,7); R(w,'#8a9ba2',X+12,Y-5,1,3); R(w,'#8a9ba2',X+12,Y+7,1,3); }
+    if (c === 'o') { R(w,O,X,Y-6,16,22); R(w,'#fff',X+1,Y-5,14,20); R(w,'#cfe0e6',X+1,Y+4,14,1); R(w,'#cfe0e6',X+3,Y-3,10,5); R(w,'#f4fafb',X+4,Y-2,8,3); R(w,'#cfe0e6',X+3,Y+6,10,7); R(w,'#f4fafb',X+4,Y+7,8,5); R(w,'#8a9ba2',X+12,Y-2,1,3); R(w,'#8a9ba2',X+12,Y+8,1,3); }
+    if (c === 'c') { R(w,O,X,Y-14,16,30); R(w,'#fff',X+1,Y-13,14,28); R(w,'#cfe0e6',X+1,Y+1,14,1); R(w,'#cfe0e6',X+3,Y-11,10,10); R(w,'#f4fafb',X+4,Y-10,8,8); R(w,'#cfe0e6',X+3,Y+4,10,9); R(w,'#f4fafb',X+4,Y+5,8,7); R(w,'#8a9ba2',X+12,Y-5,1,3); R(w,'#8a9ba2',X+12,Y+7,1,3); }
     if (c === 'F') { R(w,O,X,Y+3,16,12); R(w,'#6d8fc9',X+1,Y+4,14,10); R(w,'#efe3c4',X+3,Y+5,10,6); R(w,'#cdbb92',X+5,Y+7,2,1); R(w,'#cdbb92',X+9,Y+8,2,1); }
     if (c === 'f') { R(w,O,X+1,Y+1,14,14); R(w,'#d9b070',X+2,Y+5,12,9); R(w,'#d8483f',X+3,Y+2,5,4); R(w,'#fff',X+8,Y+2,5,4); for (let i = 0; i < 4; i++) R(w,'#b0884c',X+3+i*3,Y+7,1,6); }
     if (c === 'E') { R(w,O,X,Y-2,16,17); R(w,'#d9a566',X+1,Y-1,14,6); R(w,'#c08a4c',X+1,Y+5,14,9); R(w,'#f3e2b8',X+6,Y-1,4,10); }
@@ -587,13 +588,19 @@ async function indieWanne() {
   S.busy = true; mode = 'idle'; S.bad = 2;
   await hop(...TUB); mode = 'wanne'; C.dir = 'down'; splash = 700; sfx.splat();
   await wait(700);
-  await say('Platsch! Charly ist in die Badewanne gesprungen.', 'Und sie will nicht mehr raus! Ob in den Schränken etwas Leckeres ist?');
+  await say('Platsch! Charly ist in die Badewanne gesprungen.', 'Und sie will nicht mehr raus!');
+  await tipp();
   S.busy = false;
 }
 async function holOlivi() {
   S.busy = true; S.bad = 3; S.lift = 'olivi'; P.dir = 'down'; sfx.item();
-  await say('Du hast ein Schälchen „Olivi“ gefunden!', 'Stell es mit A auf den Boden.');
+  await say('Du hast Olivi gefunden!', 'Stell Olivi mit A auf den Boden.');
   S.lift = null; S.busy = false;
+}
+async function tipp() {
+  $('box').style.fontSize = '3.4cqw'; /* damit der Satz auf eine Seite passt */
+  await say('Biete Charly etwas an, was sie aus der Badewanne locken könnte.');
+  $('box').style.fontSize = '';
 }
 async function stellOlivi(x, y) {
   S.busy = true; S.bad = 4; S.olivi = [x, y]; sfx.chirp();
@@ -609,7 +616,10 @@ async function badGespraech() {
   if (S.bad === 4 && mode === 'lecken') {
     S.face = 'happy'; await say('Olivi ist blitzblank! Charly folgt dir wieder.'); S.face = null;
     S.bad = 5; trail = [C.x, C.y]; mode = 'follow';
-  } else if (mode === 'wanne') await say(S.bad === 3 ? 'Charly schnuppert. Stell Olivi auf den Boden!' : 'Charly planscht mit der Quietscheente. Freiwillig kommt sie nicht raus.');
+  } else if (mode === 'wanne') {
+    if (S.bad === 3) await say('Charly schnuppert. Stell Olivi auf den Boden!');
+    else { await say('Charly planscht mit der Quietscheente.'); await tipp(); }
+  }
   S.busy = false;
 }
 async function take(item, ...text) {
@@ -643,7 +653,7 @@ const PLAY = [
    lose:'Zu viele Gurken! Charly braucht eine Pause. Sprich Charly nochmal an.',
    win:['Alle Salamis gefangen! Charly leckt sich das Maul.', 'Jetzt träumt Charly von Käse. Wo könnte der sein?']},
   {ask:'Es raschelt im Gouda. Da sind freche Mäuse drin!',
-   rules:['Mäuse-Alarm! Stups 10 Mäuse zurück ins Käseloch.', 'Pfeile: Loch wählen. A: stupsen. Aber nicht Charlys Schwanz!'],
+   rules:['Mäuse-Alarm! Stups 10 Mäuse zurück ins Käseloch.', 'Mila ist auch eine Maus und zählt mit!', 'Pfeile: Loch wählen. A: stupsen. Aber nicht Charlys Schwanz!'],
    lose:'Die Mäuse waren schneller. Sprich Charly nochmal an.',
    win:['Der Gouda ist gerettet! Charly bekommt das größte Stück.']},
   {ask:'Charly starrt unter das Bett. Ganz hinten glitzert etwas!',
@@ -677,13 +687,25 @@ async function talkCat() {
   await say(['Charlys Magen knurrt. Wo gibt es hier etwas Leckeres?', 'Charly schnuppert. Riecht es da nicht nach Salami?', 'Charly träumt von Käse. Der mag es kühl.'][S.stage]);
   S.face = null; S.busy = false;
 }
+/* Auspacken wie eine Entwicklung im Retro-Rollenspiel: Die Umrisse wechseln sich immer schneller ab */
+const EVO = 6800, SWAPS = 15;
+let evo = null, flash = 0;
+async function auspacken() {
+  evo = {t:0, on:false}; S.scene = 'evo';
+  await say('Nanu? Dein Geschenk verändert sich!');
+  evo.on = true;
+  for (let k = 0; k < SWAPS; k++) { const t = .7 + EVO / 1000 * ((k + .5) / SWAPS) ** (1 / 2.2); note(262 * 2 ** (k / 12), t, .16, .045); note(392 * 2 ** (k / 12), t + .07, .16, .035, 'triangle'); note(65.4 * 2 ** (k / 12), t, .2, .08, 'triangle'); }
+  await wait(700 + EVO + 500);
+  evo = null; flash = 900;
+}
 async function finale() {
   S.busy = true; S.pending = false; S.gift = true; S.lift = 'gift'; P.dir = 'down'; inventory(); sfx.item();
   await say('Ein Geschenk mit deinem Namen! Schnell auspacken!');
   S.lift = null; music(null);
+  await auspacken();
   $('box').style.fontSize = '3.8cqw'; /* Schlusssatz soll auf eine Seite passen */
   S.scene = 'win'; time = 0; sfx.win(); await wait(1200);
-  await say('Du hast eine Nintendo Switch 2 erhalten!', 'Du hast das Spiel gewonnen!', 'Charly schnurrt. Mila will Trockenfutter. Fröhliche Weihnachten!');
+  await say('Dein Geschenk wurde zu einer Nintendo Switch 2!', 'Du hast das Spiel gewonnen!', 'Charly schnurrt. Mila will Trockenfutter. Fröhliche Weihnachten!');
   $('box').style.fontSize = '';
   reset(); music('home'); intro();
 }
@@ -696,7 +718,7 @@ const TEXT = {
   X:'Der Weihnachtsbaum funkelt wunderschön.', Y:'Der Weihnachtsbaum funkelt wunderschön.', x:'Der Weihnachtsbaum funkelt wunderschön.',
   G:'Diese Päckchen sind für Oma und Opa.', N:'Draußen fallen dicke Schneeflocken.', I:'Ein Bild von einem Wintertag.', r:'Nudeln, Reis und Mehl. Nichts für Charly dabei.',
   A:'Ein Schaumbad mit Quietscheente. Charly hält Abstand.', a:'Ein Schaumbad mit Quietscheente. Charly hält Abstand.', L:'Im Spiegel siehst du dich. Und eine kleine Weihnachtsmütze.',
-  i:'Die Toilette. Charly trinkt manchmal heimlich daraus.', c:'Handtücher, Shampoo und Badesalz.', o:'Ein Badezimmerschrank. Ganz hinten steht ein Schälchen „Olivi“.', F:'Charlys Katzenklo. Lieber nicht drin wühlen.', f:'Der Wäschekorb. Charlys zweitliebster Schlafplatz.',
+  i:'Die Toilette. Charly trinkt manchmal heimlich daraus.', c:'Handtücher, Shampoo und Badesalz.', o:'Ein Badezimmerschrank. Darauf steht Olivi.', F:'Charlys Katzenklo. Lieber nicht drin wühlen.', f:'Der Wäschekorb. Charlys zweitliebster Schlafplatz.',
   E:'Ein Umzugskarton. Leer, aber Charly liebt ihn.', H:'Der Staubsauger. Charlys Erzfeind!'
 };
 function look() {
@@ -704,6 +726,7 @@ function look() {
   const hungry = S.won < S.stage;
   if (S.bad === 3 && !solid(x, y) && !(M.x === x && M.y === y)) return room(x, y) === 'bad' ? stellOlivi(x, y) : say('Charly sitzt noch in der Wanne. Stell Olivi im Bad auf den Boden.');
   if (c === 'o' && S.bad === 2) return holOlivi();
+  if (c === 'o' && S.bad > 2) return say('Ein Badezimmerschrank.');
   if ('Aa'.includes(c) && mode === 'wanne') return talkCat();
   if (S.bad === 5 && S.olivi && S.olivi[0] === x && S.olivi[1] === y && !(C.x === x && C.y === y)) return say('Olivi ist restlos leer geschleckt.');
   /* Charly ist gerade noch unterwegs: kurz warten statt den Tastendruck zu verschlucken */
@@ -800,6 +823,27 @@ function sprite(e, sh, cx, cy) {
   g.drawImage(sh[e.dir][f], x, y);
   return [x, y];
 }
+const shape = (w, h, f) => { const c = mk(w, h), d = mk(w, h), x = c.getContext('2d'), y = d.getContext('2d'); f(x); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; R(y,'#1d1a22',0,0,w,h); return [c, d]; };
+const SHAPES = {
+  gift: shape(64, 64, x => { x.imageSmoothingEnabled = false; x.drawImage(ICON.gift, 0, 0, 64, 64); }),
+  sw: shape(110, 48, x => drawSwitch(x, 1, 1))
+};
+function drawEvo() {
+  const X = 80, Y = 52, t = Math.max(0, evo.t - 700), u = Math.min(1, t / EVO);
+  /* Wenig Bewegung gewünscht: ein einziger langsamer Wechsel */
+  const w = .5 - .5 * Math.cos(Math.PI * (calm ? u : SWAPS * u ** 2.2));
+  R(g,'#f6f3e6',0,0,160,144); oval(X, 90, 62, 8, '#e4dfcb'); oval(X, 90, 50, 5, '#d8d2ba');
+  const put = (img, k) => { const a = Math.round(img.width * k), b = Math.round(img.height * k); if (a > 3) g.drawImage(img, X - (a >> 1), Y - (b >> 1), a, b); };
+  if (w < .999) put(SHAPES.gift[1], 1 - w);
+  if (w > .001) put(SHAPES.sw[1], w);
+  const col = 1 - Math.min(1, evo.t / 700);
+  if (col > 0) { g.globalAlpha = col; put(SHAPES.gift[0], 1); g.globalAlpha = 1; }
+  if (evo.on && !calm) for (let i = 0; i < 18; i++) {
+    const q = (evo.t / 1500 + i / 18) % 1, a = i * 2.4 + evo.t / 700, d = 66 * (1 - q * .55), px = X + Math.cos(a) * d | 0, py = 100 - q * 92 + Math.sin(a) * 8 | 0, z = q < .7 ? 1 : 0;
+    R(g, i % 3 ? '#e0a800' : '#d8232f', px - z, py, 1 + z * 2, 1); R(g, i % 3 ? '#e0a800' : '#d8232f', px, py - z, 1, 1 + z * 2);
+  }
+  if (t > EVO) { g.globalAlpha = Math.min(1, (t - EVO) / 420); R(g,'#fff',0,0,160,144); g.globalAlpha = 1; }
+}
 function draw() {
   g.imageSmoothingEnabled = false;
   if (S.scene === 'title') {
@@ -810,11 +854,13 @@ function draw() {
     return;
   }
   if (S.scene === 'mini') { mini.draw(); return; }
+  if (S.scene === 'evo') { if (evo) drawEvo(); return; }
   if (S.scene === 'win') {
     R(g,'#c22a34',0,0,160,144); g.fillStyle = '#d6454a';
     for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + (calm ? 0 : time / 5000); g.beginPath(); g.moveTo(80, 34); g.lineTo(80 + 220 * Math.cos(a), 34 + 220 * Math.sin(a)); g.lineTo(80 + 220 * Math.cos(a + .3), 34 + 220 * Math.sin(a + .3)); g.fill(); }
     snow(); drawSwitch(g, 26, 9 + (calm ? 0 : Math.round(Math.sin(time / 400) * 2)));
-    big(girl.down[0], 30, 63, 2); big(cat.left[0], 64, 63, 2); big(tabby.left[0], 100, 63, 2); drawHeart(77, 57, '#ff7f9f'); return;
+    big(girl.down[0], 30, 63, 2); big(cat.left[0], 64, 63, 2); big(tabby.left[0], 100, 63, 2); drawHeart(77, 57, '#ff7f9f');
+    if (flash > 0) { g.globalAlpha = flash / 900; R(g,'#fff',0,0,160,144); g.globalAlpha = 1; } return;
   }
   const pxX = (P.fx + (P.x - P.fx) * P.t) * T, pxY = (P.fy + (P.y - P.fy) * P.t) * T;
   const cx = Math.round(Math.max(0, Math.min(MW * T - VW, pxX + 8 - VW / 2))), cy = Math.round(Math.max(0, Math.min(MH * T - VH, pxY + 8 - VH / 2)));
@@ -823,6 +869,7 @@ function draw() {
   LAMPS.forEach(([x, y], i) => R(g, (calm ? i : i + (time / 500 | 0)) % 3 ? ['#ff5a5a','#ffcd1c','#7fd8ff'][i % 3] : '#fff', x-cx, y-cy, 2, 2));
   if (S.fed) { const X = 8 * T - cx, Y = 5 * T - cy; R(g,'#8a4f24',X+3,Y+5,10,4); R(g,'#c07a3c',X+4,Y+4,3,2); R(g,'#c07a3c',X+8,Y+4,3,2); R(g,'#c07a3c',X+6,Y+6,2,2); R(g,'#c07a3c',X+10,Y+6,2,2); }
   if (S.pending && (calm || time % 900 < 600)) for (const [a, b] of [[8,31],[21,28],[33,22]]) { const X = T - cx + a, Y = 2 * T - cy + b; R(g,'#fff',X-1,Y,3,1); R(g,'#fff',X,Y-1,1,3); }
+  if (S.bad < 3) g.drawImage(ICON.olivi, 6 * T - cx, 17 * T - cy - 20);
   if (S.olivi) { const X = S.olivi[0] * T - cx, Y = S.olivi[1] * T - cy; g.drawImage(ICON.olivi, X, Y); if (S.bad === 5) R(g,'#8fae5a',X+4,Y+6,8,2); }
   let cp, mp;
   const order = [[C, cat], [M, tabby], [P, girl]].sort((a, b) => (a[0].fy + (a[0].y - a[0].fy) * a[0].t) - (b[0].fy + (b[0].y - b[0].fy) * b[0].t));
@@ -939,7 +986,7 @@ const MINI = [
   },
   /* 3: Mäuse zurück ins Käseloch stupsen */
   easy => {
-    const st = {hole:Array(9).fill(null), at:4, got:0, lives:4 + easy, next:500, paw:0, seen:0, last:4};
+    const st = {hole:Array(9).fill(null), at:4, got:0, lives:4 + easy, next:500, paw:0, seen:0, mice:0, last:4};
     const XY = i => [36 + (i % 3) * 44, 46 + (i / 3 | 0) * 38];
     return {st, need:10,
       dir(d) { const x = st.at % 3 + DIR[d][0], y = (st.at / 3 | 0) + DIR[d][1]; if (x >= 0 && x < 3 && y >= 0 && y < 3) { st.at = x + y * 3; sfx.blip(); } },
@@ -955,7 +1002,9 @@ const MINI = [
         if ((st.next -= dt) <= 0) {
           const free = st.hole.map((h, i) => h || i === st.last ? -1 : i).filter(i => i >= 0), i = free[Math.random() * free.length | 0];
           const life = Math.max(1050, 1450 - st.got * 45) + easy * 250;
-          st.hole[i] = {k:st.seen++ > 0 && Math.random() < .4 ? 'schwanz' : 'maus', t:0, life}; st.last = i; st.next = life * .66;
+          const k = st.seen++ > 0 && Math.random() < .4 ? 'schwanz' : 'maus';
+          /* Jede dritte Maus ist Mila, denn sie ist auch eine Maus */
+          st.hole[i] = {k, mila:k === 'maus' && ++st.mice % 3 === 0, t:0, life}; st.last = i; st.next = life * .66;
         }
         st.hole.forEach((h, i) => {
           if (!h) return;
@@ -974,7 +1023,15 @@ const MINI = [
           if (h) {
             const up = h.hit ? h.hit / 450 : Math.min(1, h.t / 160, (h.life - h.t) / 160), dy = Math.round((1 - up) * 24);
             g.save(); g.beginPath(); g.rect(x - 18, y - 26, 36, 36); g.clip();
-            if (h.k === 'maus') {
+            if (h.mila) {
+              const Y = y - 6 + dy, F = '#9a98a6', D = '#2b2932';
+              for (const s of [-1, 1]) for (let k = 0; k < 8; k++) { const w = 1 + (k >> 1); R(g,D,x+s*8-w,Y-13+k,w*2,1); if (k > 3) R(g,'#ef8a94',x+s*8-w+2,Y-13+k,w*2-4,1); }
+              oval(x, Y + 3, 13, 11, D); oval(x, Y + 3, 12, 10, F);
+              for (const a of [-5, -1, 3]) R(g,D,x+a,Y-7,2,5);
+              for (const s of [-1, 1]) { R(g,D,s<0?x-12:x+8,Y+2,4,1); R(g,D,s<0?x-11:x+7,Y+5,4,1); }
+              for (const a of [-7, 3]) { if (h.hit) { R(g,D,x+a,Y+1,4,1); R(g,D,x+a+1,Y,2,3); } else { R(g,'#f0a83a',x+a,Y-1,4,4); R(g,'#120e18',x+a+1,Y-1,2,4); } }
+              oval(x, Y + 7, 5, 3, '#d2d0d8'); R(g,'#ef8a94',x-1,Y+5,3,2);
+            } else if (h.k === 'maus') {
               const Y = y - 6 + dy; oval(x - 8, Y - 5, 5, 5, '#8d8798'); oval(x + 8, Y - 5, 5, 5, '#8d8798'); oval(x - 8, Y - 5, 3, 3, '#ffb3ba'); oval(x + 8, Y - 5, 3, 3, '#ffb3ba');
               oval(x, Y + 5, 10, 11, '#a9a3b5'); oval(x, Y + 8, 5, 4, '#fff'); R(g,'#ef8a94',x-1,Y+5,3,2);
               if (h.hit) { for (const s of [-5, 4]) { R(g,'#120e18',x+s-1,Y+1,4,1); R(g,'#120e18',x+s,Y,1,3); } } else { R(g,'#120e18',x-5,Y,2,3); R(g,'#120e18',x+4,Y,2,3); }
@@ -1069,7 +1126,7 @@ const MINI = [
 
 /* ---------- Schleife ---------- */
 function update(dt) {
-  time += dt; bubble -= dt; splash -= dt;
+  time += dt; bubble -= dt; splash -= dt; flash -= dt; if (evo?.on) evo.t += dt;
   for (let i = timers.length; i--;) if ((timers[i].ms -= dt) <= 0) timers.splice(i, 1)[0].r();
   typeText(dt);
   if (S.scene === 'play') { updatePlayer(dt); updateCat(dt); updateMila(dt); }
