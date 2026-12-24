@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Katzen-Weihnacht</title>
-<meta name="claude:search" content="Kleines Retro-Rollenspiel im Handheld-Stil: Ein Mädchen und ihre schwarze Katze Charly mit Weihnachtsmütze suchen in einer Wohnung nach drei Snacks, spielen vier Mini-Spiele und erleben am Ende eine Überraschung. Eine zweite, getigerte Katze will nur Trockenfutter. Pixelgrafik, Steuerung per Tastatur oder Touch.">
+<meta name="claude:search" content="Kleines Retro-Rollenspiel im Handheld-Stil: Ein Mädchen und ihre schwarze Katze mit Weihnachtsmütze suchen in einer Wohnung nach drei Snacks, spielen vier Mini-Spiele und erleben am Ende eine Überraschung. Eine zweite, getigerte Katze will nur Trockenfutter. Pixelgrafik, Steuerung per Tastatur oder Touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 /* Press Start 2P: Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
@@ -22,8 +22,16 @@ body{margin:0;min-height:100dvh;display:grid;place-content:center;justify-items:
 canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 .px{font-family:"Press Start 2P",ui-monospace,monospace}
 #title{position:absolute;inset:0;text-align:center;color:#fff}
-#title h1{font-size:7.6cqw;line-height:1.35;margin:9cqw 0 0;font-weight:400;text-shadow:.7cqw .7cqw 0 #7d1019}
-#title p{position:absolute;bottom:4cqw;width:100%;margin:0;font-size:4.4cqw;color:var(--ink)}
+#title h1{font-size:7.6cqw;line-height:1.35;margin:4.5cqw 0 0;font-weight:400;text-shadow:.7cqw .7cqw 0 #7d1019}
+#tor{position:absolute;inset:auto 0 2.5cqw;display:grid;grid-template-columns:minmax(0,1fr) auto;width:88cqw;margin:auto;gap:1.8cqw;color:var(--ink)}
+#frage{grid-column:1/-1;font-size:4cqw;line-height:1.45}
+#name,#ok{height:max(36px,10cqw);font-size:max(16px,4.4cqw);border-radius:1.6cqw}
+#name{width:100%;padding:0 2cqw;border:.8cqw solid #1d1a22;background:#fffdf4;color:#1d1a22;text-align:center}
+#name:focus-visible{outline:.8cqw solid var(--yel)}
+#ok{background:var(--red);padding:0 3cqw}
+#tor.nein{animation:nein .35s}
+@keyframes nein{25%{translate:-2cqw}50%{translate:2cqw}75%{translate:-1cqw}}
+@media(prefers-reduced-motion:reduce){#tor.nein{animation:none}}
 #box{position:absolute;inset:auto 1.2cqw 1.2cqw;height:30cqw;background:#fffdf4;color:#1d1a22;border:1.2cqw solid #1d1a22;border-radius:2.4cqw;
  box-shadow:inset 0 0 0 .7cqw #fffdf4,inset 0 0 0 1.3cqw #c33;padding:3.6cqw 4cqw;font-size:4.1cqw;line-height:1.75}
 #box i{position:absolute;right:3cqw;bottom:1.6cqw;font-style:normal;color:#c33}
@@ -56,8 +64,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body>
 <main class="gb">
   <div class="bezel"><div class="screen">
-    <canvas id="c" width="160" height="144" role="img" aria-label="Spielbild: Mädchen und schwarze Katze Charly"></canvas>
-    <div id="title" class="px"><h1>Katzen-<br>Weihnacht</h1><p>Drücke A</p></div>
+    <canvas id="c" width="160" height="144" role="img" aria-label="Spielbild: Mädchen und schwarze Katze"></canvas>
+    <div id="title" class="px"><h1>Katzen-<br>Weihnacht</h1>
+      <form id="tor" autocomplete="off"><label for="name" id="frage" aria-live="polite">Willkommen!<br>Wie heißt deine Katze?</label>
+      <input id="name" class="px" maxlength="20" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="ok" class="px">OK</button></form></div>
     <div id="box" class="px" aria-hidden="true" hidden><span id="txt"></span><span id="rest"></span><i id="more">▼</i></div>
   </div></div>
   <ul id="inv" aria-label="Gefundene Dinge"></ul>
@@ -716,11 +726,20 @@ function look() {
   if (near) return talkCat();
   if (at(P.x, P.y) === 'M') return say('Die Fußmatte. Draußen ist es viel zu kalt.');
 }
+/* Startsperre: nur wer den Namen der Katze kennt, kommt weiter. Kein echter Schutz, der Name steht im Quelltext. */
+function tor() {
+  if ($('name').value.trim().toLowerCase() === 'charly') {
+    $('name').blur(); $('title').hidden = true; reset(); music('home'); intro(); return;
+  }
+  sfx.lose(); $('frage').innerHTML = $('name').value.trim() ? 'Miau?!<br>So heißt sie nicht!' : 'Miau?<br>Wie heißt deine Katze?';
+  $('tor').classList.remove('nein'); void $('tor').offsetWidth; $('tor').classList.add('nein'); $('name').select();
+}
+$('tor').addEventListener('submit', e => { e.preventDefault(); if (S.scene === 'title') { initAudio(); tor(); } });
 function act() {
   initAudio();
   if (dlg) return advance();
   if (mini) { if (mini.on) mini.act(); return; }
-  if (S.scene === 'title') { $('title').hidden = true; reset(); music('home'); intro(); return; }
+  if (S.scene === 'title') return tor();
   if (!S.busy && P.t >= 1) look();
 }
 
@@ -784,11 +803,11 @@ function sprite(e, sh, cx, cy) {
 function draw() {
   g.imageSmoothingEnabled = false;
   if (S.scene === 'title') {
-    R(g,'#1c6a5c',0,0,160,144); R(g,'#17594d',0,56,160,50);
-    for (const [x, h] of [[-6,40],[16,28],[118,32],[136,46]]) for (let r = 0; r < h; r++) { const w = 1 + (r % 13) * .5 + r * .16 | 0; R(g,'#0f4238',x+15-w,104-h+r,w*2,1); }
-    R(g,'#fff',0,102,160,42); R(g,'#d9ecec',0,102,160,2);
-    snow(); big(girl.down[0], 34, 58, 3); big(cat.left[0], 86, 62, 3);
-    $('title').lastElementChild.style.opacity = calm || time % 1100 < 750 ? 1 : 0; return;
+    R(g,'#1c6a5c',0,0,160,144); R(g,'#17594d',0,42,160,50);
+    for (const [x, h] of [[-6,40],[16,28],[118,32],[136,46]]) for (let r = 0; r < h; r++) { const w = 1 + (r % 13) * .5 + r * .16 | 0; R(g,'#0f4238',x+15-w,90-h+r,w*2,1); }
+    R(g,'#fff',0,88,160,56); R(g,'#d9ecec',0,88,160,2);
+    snow(); big(girl.down[0], 34, 43, 3); big(cat.left[0], 86, 46, 3);
+    return;
   }
   if (S.scene === 'mini') { mini.draw(); return; }
   if (S.scene === 'win') {
@@ -1064,7 +1083,7 @@ const KEYS = {ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
 const press = d => { if (!held.includes(d)) held.push(d); tap = d; if (mini?.on) mini.dir?.(d); };
 const release = d => { const i = held.indexOf(d); if (i >= 0) held.splice(i, 1); };
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('#tor')) return;
   const d = KEYS[e.code];
   if (d) { e.preventDefault(); if (!e.repeat) press(d); }
   else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code) && !(e.target.closest?.('#mute'))) { e.preventDefault(); const p = e.target.dataset?.d; if (!e.repeat) p ? press(p) : act(); }
@@ -1078,7 +1097,7 @@ for (const b of document.querySelectorAll('[data-d]')) {
 }
 $('a').addEventListener('pointerdown', e => { e.preventDefault(); act(); });
 $('a').addEventListener('pointerup', initAudio);
-document.querySelector('.screen').addEventListener('click', () => { if (dlg || S.scene === 'title') act(); });
+document.querySelector('.screen').addEventListener('click', () => { if (dlg) act(); });
 $('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? 'Ton an' : 'Ton aus'; if (out) out.gain.value = muted ? 0 : 1; });
 
 /* ---------- Start (Spielstand übersteht ein Neuladen durch eine neue Version) ---------- */
@@ -1092,6 +1111,7 @@ function start(d) {
     Object.assign(P, ent(d.x, d.y, 'down')); const n = freeNear([[d.x-1,d.y],[d.x+1,d.y],[d.x,d.y+1],[d.x,d.y-1]]); trail = n; Object.assign(C, ent(...n, 'down')); inventory();
     if (S.pending) sendCat(freeNear([[3, 3], [2, 4]])).then(() => { mode = 'bett'; });
   }
+  else if (matchMedia('(hover:hover)').matches) $('name').focus();
   requestAnimationFrame(loop);
 }
 window.game = {S, P, C, M, get mila() { return milaMode; }, get mode() { return mode; }, get mini() { return mini; }};
