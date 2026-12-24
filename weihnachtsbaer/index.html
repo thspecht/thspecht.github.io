@@ -39,6 +39,18 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
  box-shadow:inset 0 0 0 .7cqw #fffdf4,inset 0 0 0 1.3cqw #c33;padding:3.6cqw 4cqw;font-size:4.1cqw;line-height:1.75}
 #box i{position:absolute;right:3cqw;bottom:1.6cqw;font-style:normal;color:#c33}
 #rest{opacity:0}
+#abspann{position:absolute;inset:0;overflow:hidden;color:#fff;text-align:center;font-size:3.7cqw;line-height:1.7}
+#rolle section{display:grid;justify-items:center;align-content:center;padding:0 6cqw 11cqw}
+#rolle img{width:20cqw;height:20cqw;image-rendering:pixelated}
+#rolle h2{margin:1.5cqw 0;font-size:5.4cqw;font-weight:400;line-height:1.4;color:#ffcd1c}
+#rolle p{margin:0;text-wrap:balance}
+#rolle .ende{height:90cqw;padding-bottom:12cqw}
+#rolle .ende h2{font-size:9cqw}
+#rolle.ruhig section{position:absolute;inset:0;visibility:hidden}
+#rolle.ruhig .da{visibility:visible}
+#nochmal{position:absolute;inset:auto 0 9cqw;margin:0;color:#ffcd1c}
+@media(prefers-reduced-motion:no-preference){#nochmal{animation:blink 1.2s steps(2,jump-none) infinite}}
+@keyframes blink{0%{opacity:1}100%{opacity:.25}}
 [hidden]{display:none!important}
 #inv{grid-area:i;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:0;padding:0;list-style:none;text-align:center;font-size:13px;line-height:1.25;font-weight:600}
 #inv span{display:grid;place-items:center;height:48px;margin-bottom:4px;border-radius:10px;background:#e9b200;color:#8a6200;font-size:20px}
@@ -101,6 +113,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webki
       <form id="tor" autocomplete="off"><label for="name" id="frage" aria-live="polite">Willkommen!<br>Wie heißt deine Katze?</label>
       <input id="name" class="px" maxlength="20" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="ok" class="px">OK</button></form></div>
     <div id="box" class="px" aria-hidden="true" hidden><span id="txt"></span><span id="rest"></span><i id="more">▼</i></div>
+    <div id="abspann" class="px" hidden><div id="rolle"></div><p id="nochmal" hidden>Drücke A für<br>eine neue Runde</p></div>
   </div></div>
   <ul id="inv" aria-label="Gefundene Dinge"></ul>
   <div class="pad">
@@ -363,7 +376,7 @@ const SONGS = {
 };
 SONGS.bett = {m:4, bpm:138, lead:'flute', style:'oom', ch:'Am Dm E Am Am Dm E Am',
   mel:'a4:.5 r:.5 c5:.5 r:.5 e5 d#5 d5:.5 r:.5 f5:.5 r:.5 a5 g#5 e5:.5 g#5:.5 b5:.5 g#5:.5 e5 d5 c5 b4 a4:2 a4:.5 c5:.5 e5:.5 c5:.5 a5 e5 f5:.5 e5:.5 d5:.5 f5:.5 a5:2 g#5 e5 d5 b4 a4:2 r:2'};
-const LIST = {bett:['bett'], home:['strophe', 'jingle', 'tanne', 'halls', 'wish'], game:['spiel']};
+const LIST = {bett:['bett'], home:['strophe', 'jingle', 'tanne', 'halls', 'wish'], game:['spiel'], abspann:['wish']};
 const midi = n => ({c:0,d:2,e:4,f:5,g:7,a:9,b:11})[n[0]] + (n[1] === '#') + 12 * (+n.at(-1) + 1);
 function compile(names) {
   const ev = []; let t0 = 0;
@@ -758,6 +771,36 @@ async function finale() {
   S.scene = 'win'; time = 0; sfx.win(); await wait(1200);
   await say('Dein Geschenk wurde zu einer Nintendo Switch 2!', 'Du hast das Spiel gewonnen!', 'Charly schnurrt. Mila will Trockenfutter. Fröhliche Weihnachten!');
   $('box').style.fontSize = '';
+  await abspann();
+}
+/* Abspann: läuft immer ganz durch, erst danach startet A eine neue Runde */
+const ROLLE = 15000;
+let roll = null;
+function abspann() {
+  const cast = [
+    [girl.down[0], 'Hannah', 'kann es kaum erwarten, ihr Geschenk zu finden, und verzweifelt an den Minispielen.'],
+    [cat.left[0], 'Charly', 'macht wieder mal die Hauptarbeit. Ohne sie läuft hier gar nix.'],
+    [tabby.left[0], 'Mila', 'ist auch dabei und furchtbar hungrig.']
+  ];
+  /* Olivi steht nur im Abspann, wenn die Bad-Szene gespielt wurde */
+  if (S.bad === 5) cast.push([ICON.olivi, 'Olivi', 'steht nur rum und wird trotzdem abgeschleckt.']);
+  const el = $('rolle');
+  el.innerHTML = '<section><h2>Katzen-<br>Weihnacht</h2><p>Es spielten mit:</p></section>'
+    + cast.map(([img, name, text]) => `<section><img src="${img.toDataURL()}" alt=""><h2>${name}</h2><p>${text}</p></section>`).join('')
+    + '<section class="ende"><h2>ENDE</h2><p>Fröhliche Weihnachten!</p></section>';
+  el.classList.toggle('ruhig', calm);
+  $('live').textContent = 'Abspann. ' + cast.map(c => c[1] + ' ' + c[2]).join(' ');
+  $('nochmal').hidden = true; $('abspann').hidden = false;
+  S.scene = 'abspann'; roll = {t:0, done:false}; music('abspann'); moveRoll();
+}
+function moveRoll() {
+  const u = Math.min(1, roll.t / ROLLE), el = $('rolle');
+  if (calm) { const n = el.children.length, k = Math.min(n - 1, u * n | 0); [...el.children].forEach((c, i) => c.classList.toggle('da', i === k)); }
+  else el.style.transform = `translateY(${$('abspann').clientHeight - el.offsetHeight * u}px)`;
+  if (u === 1 && !roll.done) { roll.done = true; $('nochmal').hidden = false; $('live').textContent = 'Ende. Drücke A für eine neue Runde.'; }
+}
+function neueRunde() {
+  roll = null; $('abspann').hidden = true; $('rolle').textContent = '';
   reset(); music('home'); intro();
 }
 const TEXT = {
@@ -814,6 +857,7 @@ function act() {
   if (dlg) return advance();
   if (mini) { if (mini.on) mini.act(); return; }
   if (S.scene === 'title') return tor();
+  if (S.scene === 'abspann') { if (roll.done) neueRunde(); return; }
   if (!S.busy && P.t >= 1) look();
 }
 
@@ -906,6 +950,7 @@ function draw() {
   }
   if (S.scene === 'mini') { mini.draw(); return; }
   if (S.scene === 'evo') { if (evo) drawEvo(); return; }
+  if (S.scene === 'abspann') { R(g,'#14182e',0,0,160,144); g.globalAlpha = .45; snow(); g.globalAlpha = 1; return; }
   if (S.scene === 'win') {
     R(g,'#c22a34',0,0,160,144); g.fillStyle = '#d6454a';
     for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + (calm ? 0 : time / 5000); g.beginPath(); g.moveTo(80, 34); g.lineTo(80 + 220 * Math.cos(a), 34 + 220 * Math.sin(a)); g.lineTo(80 + 220 * Math.cos(a + .3), 34 + 220 * Math.sin(a + .3)); g.fill(); }
@@ -1177,7 +1222,7 @@ const MINI = [
 
 /* ---------- Schleife ---------- */
 function update(dt) {
-  time += dt; bubble -= dt; splash -= dt; flash -= dt; if (evo?.on) evo.t += dt;
+  time += dt; bubble -= dt; splash -= dt; flash -= dt; if (evo?.on) evo.t += dt; if (roll) { roll.t += dt; moveRoll(); }
   for (let i = timers.length; i--;) if ((timers[i].ms -= dt) <= 0) timers.splice(i, 1)[0].r();
   typeText(dt);
   if (S.scene === 'play') { updatePlayer(dt); updateCat(dt); updateMila(dt); }
