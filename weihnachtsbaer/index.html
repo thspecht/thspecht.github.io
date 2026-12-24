@@ -264,10 +264,29 @@ const LAMPS = [[272,133],[266,143],[277,146],[262,157],[271,160],[282,156],[260,
 
 /* ---------- Ton ---------- */
 let ac, out, muted = false;
-function initAudio() {
-  if (ac) { ac.resume(); return; }
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = muted ? 0 : 1; out.connect(ac.destination); } catch { ac = null; }
+/* iPhone: Web Audio schweigt sonst bei aktivem Stummschalter und startet nur aus einer abgeschlossenen Berührung heraus */
+let quiet = null;
+function wake() {
+  if (!ac || document.hidden) return;
+  if (quiet?.paused) quiet.play().catch(() => {});
+  if (ac.state !== 'running') ac.resume().catch(() => {});
 }
+function initAudio() {
+  if (ac) return wake();
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+    else if (/iP(hone|ad|od)/.test(navigator.userAgent)) { /* ältere iOS-Versionen: stille Audiospur schaltet auf Medienwiedergabe um */
+      const n = 4000, v = new DataView(new ArrayBuffer(44 + n)), t = (o, x) => [...x].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+      t(0, 'RIFF'); v.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, 'data'); v.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+      quiet = new Audio(URL.createObjectURL(new Blob([v], {type:'audio/wav'}))); quiet.loop = true;
+    }
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); out.gain.value = muted ? 0 : 1; out.connect(ac.destination);
+  } catch { ac = null; }
+  wake();
+}
+/* Jede Berührung weckt den Ton wieder auf, etwa nach einem Anruf oder App-Wechsel */
+for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, wake, true);
 function note(f, t, d, vol = .06, type = 'square', to) {
   if (!ac) return;
   const o = ac.createOscillator(), v = ac.createGain(), s = ac.currentTime + t;
@@ -391,7 +410,7 @@ function music(name) {
     }
   }, 60);
 }
-document.addEventListener('visibilitychange', () => { if (!ac) return; document.hidden ? ac.suspend() : ac.resume(); });
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { quiet?.pause(); ac.suspend(); } else wake(); });
 
 /* ---------- Zustand ---------- */
 const DIR = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
@@ -653,7 +672,7 @@ const PLAY = [
    lose:'Zu viele Gurken! Charly braucht eine Pause. Sprich Charly nochmal an.',
    win:['Alle Salamis gefangen! Charly leckt sich das Maul.', 'Jetzt träumt Charly von Käse. Wo könnte der sein?']},
   {ask:'Es raschelt im Gouda. Da sind freche Mäuse drin!',
-   rules:['Mäuse-Alarm! Stups 10 Mäuse zurück ins Käseloch.', 'Mila ist auch eine Maus und zählt mit!', 'Pfeile: Loch wählen. A: stupsen. Aber nicht Charlys Schwanz!'],
+   rules:['Mäuse-Alarm! Stups 10 Mäuse zurück ins Käseloch.', 'Pfeile: Loch wählen. A: stupsen. Aber nicht Charlys Schwanz!'],
    lose:'Die Mäuse waren schneller. Sprich Charly nochmal an.',
    win:['Der Gouda ist gerettet! Charly bekommt das größte Stück.']},
   {ask:'Charly starrt unter das Bett. Ganz hinten glitzert etwas!',
